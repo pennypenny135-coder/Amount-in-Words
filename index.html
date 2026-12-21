@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>金額轉中英大寫 (Amount in Words)｜報價單・發票・支票</title>
+<meta name="description" content="輸入銀碼即轉中文同英文金額大寫，出報價單、發票、支票一撳複製。支援港幣、美元、人民幣。所有計算喺瀏覽器完成，唔會上載任何資料。">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+  body { font-family: "Noto Sans TC", "PingFang HK", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .cn-result { font-family: "Noto Serif TC", "PMingLiU", "Songti TC", "Microsoft JhengHei", serif; }
+  button { touch-action: manipulation; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+<header class="bg-slate-900 text-white">
+  <div class="max-w-2xl mx-auto px-4 py-5">
+    <h1 class="text-2xl sm:text-3xl font-bold">金額轉中英大寫</h1>
+    <p class="text-slate-300 mt-1 text-base">Amount in Words｜報價單・發票・支票專用</p>
+  </div>
+</header>
+
+<main class="flex-1 max-w-2xl w-full mx-auto px-4 py-5 space-y-5">
+
+  <!-- 輸入 -->
+  <section class="bg-white rounded-2xl shadow p-4 sm:p-5">
+    <label for="amount" class="block text-lg font-bold mb-2">① 輸入金額</label>
+    <div class="relative">
+      <span id="symbol" class="absolute left-4 top-1/2 -translate-y-1/2 text-xl font-bold text-slate-500 select-none">HK$</span>
+      <input id="amount" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false"
+             placeholder="例如 12,345.67" aria-describedby="error"
+             class="w-full h-16 pl-16 pr-4 text-3xl font-bold tracking-wide rounded-xl border-2 border-slate-300 focus:border-amber-500 bg-white">
+    </div>
+    <p id="error" role="alert" class="hidden mt-3 rounded-lg bg-red-50 border border-red-300 text-red-700 px-3 py-2 text-base font-medium"></p>
+    <p class="text-sm text-slate-500 mt-2">最多兩位小數，上限 999,999,999,999.99。千分位逗號會自動加。</p>
+
+    <div class="mt-5">
+      <div class="text-lg font-bold mb-2">② 揀貨幣</div>
+      <div id="currencies" class="grid grid-cols-3 gap-2" role="group" aria-label="貨幣">
+        <button type="button" data-cur="HKD" class="cur h-16 rounded-xl border-2 text-base sm:text-lg font-bold leading-tight">港幣<br><span class="text-sm font-medium">HKD</span></button>
+        <button type="button" data-cur="USD" class="cur h-16 rounded-xl border-2 text-base sm:text-lg font-bold leading-tight">美元<br><span class="text-sm font-medium">USD</span></button>
+        <button type="button" data-cur="RMB" class="cur h-16 rounded-xl border-2 text-base sm:text-lg font-bold leading-tight">人民幣<br><span class="text-sm font-medium">RMB</span></button>
+      </div>
+    </div>
+
+    <div class="mt-5">
+      <div class="text-lg font-bold mb-2">一撳試範例</div>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-ex="12345.67" class="ex h-14 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 border border-amber-300 text-lg font-bold">12,345.67</button>
+        <button type="button" data-ex="100000" class="ex h-14 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 border border-amber-300 text-lg font-bold">100,000</button>
+        <button type="button" data-ex="88.50" class="ex h-14 rounded-xl bg-amber-100 hover:bg-amber-200 active:bg-amber-300 border border-amber-300 text-lg font-bold">88.50</button>
+      </div>
+    </div>
+
+    <button id="clear" type="button" class="mt-4 h-12 w-full rounded-xl border-2 border-slate-300 text-slate-600 text-base font-bold hover:bg-slate-50">清除重填</button>
+  </section>
+
+  <!-- 結果 -->
+  <section class="bg-white rounded-2xl shadow p-4 sm:p-5">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-lg font-bold">中文大寫</h2>
+      <button id="copy-cn" type="button" disabled class="copy h-12 min-w-28 px-5 rounded-xl bg-slate-900 text-white text-lg font-bold disabled:bg-slate-300 disabled:text-slate-500">複製</button>
+    </div>
+    <p id="out-cn" aria-live="polite" class="cn-result mt-3 text-2xl sm:text-3xl font-bold leading-relaxed break-words text-slate-400 min-h-[3rem]">—</p>
+  </section>
+
+  <section class="bg-white rounded-2xl shadow p-4 sm:p-5">
+    <div class="flex items-center justify-between gap-3">
+      <h2 class="text-lg font-bold">英文大寫 English</h2>
+      <button id="copy-en" type="button" disabled class="copy h-12 min-w-28 px-5 rounded-xl bg-slate-900 text-white text-lg font-bold disabled:bg-slate-300 disabled:text-slate-500">Copy 複製</button>
+    </div>
+    <p id="out-en" aria-live="polite" class="mt-3 text-xl sm:text-2xl font-bold leading-relaxed break-words text-slate-400 min-h-[3rem]">—</p>
+  </section>
+
+  <p class="text-center text-sm text-slate-500">🔒 所有計算喺你部機嘅瀏覽器完成，唔會上載任何資料。</p>
+</main>
+
+<footer class="bg-slate-900 text-slate-200 text-center text-base px-4 py-5">
+  免費工具 by 搞掂俠 Mr. Get-It-Done｜唔使註冊，開 browser 就用得
+</footer>
+
+<div id="toast" role="status" aria-live="polite"
+     class="fixed left-1/2 -translate-x-1/2 bottom-6 z-50 px-6 py-3 rounded-full bg-emerald-600 text-white text-lg font-bold shadow-lg transition-all duration-200 opacity-0 pointer-events-none translate-y-4"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ========== 轉換核心（純字串運算，避免浮點誤差） ========== */
+  var CN_DIGIT = ['零','壹','貳','叁','肆','伍','陸','柒','捌','玖'];
+  var CN_SMALL = ['仟','佰','拾',''];
+  var CN_BIG = ['', '萬', '億', '兆'];
+
+  // 4 位數 (字串) → 中文，內部零處理，頭尾零唔出
+  function cn4(g) {
+    var out = '', zero = false;
+    for (var i = 0; i < 4; i++) {
+      var d = +g[i];
+      if (d === 0) { zero = true; continue; }
+      if (zero && out) out += '零';
+      zero = false;
+      out += CN_DIGIT[d] + CN_SMALL[i];
+    }
+    return out;
+  }
+
+  // 整數字串 (已去前導零，非 "0") → 中文
+  function intToCN(s) {
+    while (s.length % 4) s = '0' + s;
+    var groups = [];
+    for (var i = 0; i < s.length; i += 4) groups.push(s.substr(i, 4));
+    var out = '', pendingZero = false;
+    for (var k = 0; k < groups.length; k++) {
+      var g = groups[k], val = parseInt(g, 10);
+      var unit = CN_BIG[groups.length - 1 - k];
+      if (val === 0) { if (out) pendingZero = true; continue; }
+      if (out && (pendingZero || val < 1000)) out += '零';
+      pendingZero = false;
+      out += cn4(g) + unit;
+    }
+    return out;
+  }
+
+  var CN_CUR = { HKD: '港幣', USD: '美元', RMB: '人民幣' };
+
+  function toChinese(intStr, dec, cur) {
+    var jiao = +dec[0], fen = +dec[1];
+    var isZeroInt = (intStr === '0');
+    var res = CN_CUR[cur];
+    if (isZeroInt && jiao === 0 && fen === 0) return res + '零元正';
+    if (!isZeroInt) {
+      res += intToCN(intStr) + '元';
+      if (jiao === 0 && fen === 0) return res + '正';
+      if (jiao === 0 && fen > 0) return res + '零' + CN_DIGIT[fen] + '分正';
+      res += CN_DIGIT[jiao] + '角';
+      if (fen > 0) res += CN_DIGIT[fen] + '分';
+      return res + '正';
+    }
+    // 整數為 0，只有角分
+    if (jiao > 0) res += CN_DIGIT[jiao] + '角';
+    if (fen > 0) res += CN_DIGIT[fen] + '分';
+    return res + '正';
+  }
+
+  var ONES = ['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+  var TENS = ['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+  var EN_BIG = ['', 'Thousand', 'Million', 'Billion', 'Trillion'];
+
+  function en2(n) { // 0-99 (n>=0)
+    if (n < 20) return ONES[n];
+    var t = Math.floor(n / 10), o = n % 10;
+    return TENS[t] + (o ? '-' + ONES[o] : '');
+  }
+  function en3(n) { // 1-999
+    var h = Math.floor(n / 100), r = n % 100, parts = [];
+    if (h) parts.push(ONES[h] + ' Hundred');
+    if (r) parts.push(en2(r));
+    return parts.join(' ');
+  }
+  function intToEN(s) {
+    if (s === '0') return 'Zero';
+    var groups = [];
+    for (var end = s.length; end > 0; end -= 3) {
+      groups.unshift(parseInt(s.substring(Math.max(0, end - 3), end), 10));
+    }
+    var parts = [];
+    for (var i = 0; i < groups.length; i++) {
+      var v = groups[i];
+      if (v === 0) continue;
+      var unit = EN_BIG[groups.length - 1 - i];
+      parts.push(en3(v) + (unit ? ' ' + unit : ''));
+    }
+    return parts.join(' ');
+  }
+
+  var EN_CUR = { HKD: 'Hong Kong Dollars', USD: 'US Dollars', RMB: 'Renminbi' };
+
+  function toEnglish(intStr, dec, cur) {
+    var cents = parseInt(dec, 10);
+    var res = EN_CUR[cur] + ' ' + intToEN(intStr);
+    if (cents > 0) res += ' and Cents ' + en2(cents);
+    return res + ' Only';
+  }
+
+  /* ========== 輸入解析 / 驗證 ========== */
+  var MAX_INT_DIGITS = 12;
+
+  function normalize(raw) {
+    return raw
+      .replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); })
+      .replace(/[．。]/g, '.')
+      .replace(/[，,]/g, '')
+      .replace(/[\s\u3000]/g, '');
+  }
+
+  // 回傳 {empty:true} | {error:'...'} | {int, dec, hasDot}
+  function parseAmount(raw) {
+    var s = normalize(raw);
+    if (s === '') return { empty: true };
+    if (/^[-−－–—]/.test(s)) return { error: '不可輸入負數，請輸入 0 或以上嘅金額。' };
+    if (/[^0-9.]/.test(s)) return { error: '只可以輸入數字同小數點，請移除字母或符號。' };
+    if ((s.match(/\./g) || []).length > 1) return { error: '小數點只可以出現一次。' };
+    var parts = s.split('.');
+    var ip = parts[0], dp = parts.length > 1 ? parts[1] : '';
+    if (ip === '' && dp === '') return { error: '請輸入有效數字。' };
+    if (dp.length > 2) return { error: '小數點後最多兩位（只有「角」同「分」）。' };
+    ip = ip.replace(/^0+(?=\d)/, '');
+    if (ip === '') ip = '0';
+    if (ip.length > MAX_INT_DIGITS) return { error: '金額太大，上限係 999,999,999,999.99。' };
+    return { int: ip, dec: (dp + '00').substr(0, 2), rawDec: dp, hasDot: parts.length > 1 };
+  }
+
+  function groupThousands(ip) { return ip.replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /* ========== 自我檢查（見 browser console） ========== */
+  (function selfTest() {
+    var T = [
+      ['12345', '67', 'HKD', '港幣壹萬貳仟叁佰肆拾伍元陸角柒分正', 'Hong Kong Dollars Twelve Thousand Three Hundred Forty-Five and Cents Sixty-Seven Only'],
+      ['100000', '00', 'HKD', '港幣壹拾萬元正', 'Hong Kong Dollars One Hundred Thousand Only'],
+      ['88', '50', 'HKD', '港幣捌拾捌元伍角正', 'Hong Kong Dollars Eighty-Eight and Cents Fifty Only'],
+      ['0', '07', 'HKD', '港幣柒分正', 'Hong Kong Dollars Zero and Cents Seven Only'],
+      ['100100100', '10', 'HKD', '港幣壹億零壹拾萬零壹佰元壹角正', 'Hong Kong Dollars One Hundred Million One Hundred Thousand One Hundred and Cents Ten Only'],
+      ['999999999999', '99', 'USD', '美元玖仟玖佰玖拾玖億玖仟玖佰玖拾玖萬玖仟玖佰玖拾玖元玖角玖分正', 'US Dollars Nine Hundred Ninety-Nine Billion Nine Hundred Ninety-Nine Million Nine Hundred Ninety-Nine Thousand Nine Hundred Ninety-Nine and Cents Ninety-Nine Only']
+    ];
+    T.forEach(function (t) {
+      var c = toChinese(t[0], t[1], t[2]), e = toEnglish(t[0], t[1], t[2]);
+      if (c !== t[3]) console.error('[自我檢查失敗] 中文', t[0], c, '≠', t[3]);
+      if (e !== t[4]) console.error('[自我檢查失敗] English', t[0], e, '≠', t[4]);
+    });
+  })();
+
+  /* ========== UI ========== */
+  var $ = function (id) { return document.getElementById(id); };
+  var input = $('amount'), errEl = $('error'), outCN = $('out-cn'), outEN = $('out-en');
+  var copyCN = $('copy-cn'), copyEN = $('copy-en'), toastEl = $('toast'), symbolEl = $('symbol');
+  var SYMBOL = { HKD: 'HK$', USD: 'US$', RMB: 'RMB ¥' };
+  var currency = 'HKD';
+  var toastTimer = null;
+
+  function setCurrencyUI() {
+    document.querySelectorAll('.cur').forEach(function (b) {
+      var on = b.dataset.cur === currency;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.className = 'cur h-16 rounded-xl border-2 text-base sm:text-lg font-bold leading-tight ' +
+        (on ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50');
+    });
+    symbolEl.textContent = SYMBOL[currency];
+    input.style.paddingLeft = currency === 'RMB' ? '6.2rem' : '4.2rem';
+  }
+
+  function showResult(cn, en) {
+    var has = cn !== null;
+    outCN.textContent = has ? cn : '—';
+    outEN.textContent = has ? en : '—';
+    [outCN, outEN].forEach(function (el) {
+      el.classList.toggle('text-slate-400', !has);
+      el.classList.toggle('text-slate-900', has);
+    });
+    copyCN.disabled = !has;
+    copyEN.disabled = !has;
+  }
+
+  function showError(msg) {
+    if (msg) {
+      errEl.textContent = '⚠️ ' + msg;
+      errEl.classList.remove('hidden');
+      input.classList.add('border-red-500');
+      input.classList.remove('border-slate-300');
+      input.setAttribute('aria-invalid', 'true');
+    } else {
+      errEl.classList.add('hidden');
+      input.classList.remove('border-red-500');
+      input.classList.add('border-slate-300');
+      input.removeAttribute('aria-invalid');
+    }
+  }
+
+  function update() {
+    var r = parseAmount(input.value);
+    if (r.empty) { showError(null); showResult(null); return; }
+    if (r.error) { showError(r.error); showResult(null); return; }
+    showError(null);
+    showResult(toChinese(r.int, r.dec, currency), toEnglish(r.int, r.dec, currency));
+  }
+
+  // 輸入時自動加千分位，並盡量保持游標位置
+  function onInput() {
+    var raw = input.value;
+    var caret = input.selectionStart == null ? raw.length : input.selectionStart;
+    var r = parseAmount(raw);
+    if (!r.empty && !r.error) {
+      var formatted = groupThousands(r.int) + (r.hasDot ? '.' + r.rawDec : '');
+      if (formatted !== raw) {
+        var before = raw.slice(0, caret).replace(/[,\s\u3000，]/g, '').length;
+        input.value = formatted;
+        var pos = 0, seen = 0;
+        while (pos < formatted.length && seen < before) {
+          if (formatted[pos] !== ',') seen++;
+          pos++;
+        }
+        try { input.setSelectionRange(pos, pos); } catch (e) {}
+      }
+    }
+    update();
+  }
+
+  input.addEventListener('input', onInput);
+
+  document.querySelectorAll('.cur').forEach(function (b) {
+    b.addEventListener('click', function () { currency = b.dataset.cur; setCurrencyUI(); update(); });
+  });
+  document.querySelectorAll('.ex').forEach(function (b) {
+    b.addEventListener('click', function () {
+      input.value = b.dataset.ex;
+      onInput();
+      var r = parseAmount(input.value);
+      if (!r.error && !r.empty) input.value = groupThousands(r.int) + '.' + r.dec; // 範例一律顯示兩位小數
+      update();
+    });
+  });
+  $('clear').addEventListener('click', function () { input.value = ''; update(); input.focus(); });
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove('opacity-0', 'translate-y-4');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.add('opacity-0', 'translate-y-4'); }, 1800);
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.fontSize = '16px';
+    document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, text.length);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
+  function copyText(text, btn, label) {
+    var done = function (ok) {
+      if (ok) {
+        toast('✅ 已複製' + label);
+        var old = btn.textContent;
+        btn.textContent = '已複製 ✓';
+        btn.classList.replace('bg-slate-900', 'bg-emerald-600');
+        setTimeout(function () { btn.textContent = old; btn.classList.replace('bg-emerald-600', 'bg-slate-900'); }, 1500);
+      } else {
+        toast('複製失敗，請手動揀選文字複製');
+      }
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallbackCopy(text)); });
+    } else {
+      done(fallbackCopy(text));
+    }
+  }
+
+  copyCN.addEventListener('click', function () { if (!copyCN.disabled) copyText(outCN.textContent, copyCN, '中文大寫'); });
+  copyEN.addEventListener('click', function () { if (!copyEN.disabled) copyText(outEN.textContent, copyEN, '英文大寫'); });
+
+  setCurrencyUI();
+  update();
+})();
+</script>
+</body>
+</html>
